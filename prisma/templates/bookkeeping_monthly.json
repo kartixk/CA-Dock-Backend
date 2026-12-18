@@ -1,0 +1,76 @@
+{
+  "key": "bookkeeping_monthly",
+  "name": "Bookkeeping",
+  "fy": "2026-27",
+  "version": 1,
+  "statutory_due": null,
+  "nodes": [
+    {
+      "key": "bank_statements",
+      "type": "DOCUMENT",
+      "label": "Bank statements",
+      "hint": "All accounts, full month",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "sales_bills",
+      "type": "DOCUMENT",
+      "label": "Sales bills",
+      "hint": "All sales bills",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "purchase_bills",
+      "type": "DOCUMENT",
+      "label": "Purchase bills",
+      "hint": "All purchase bills",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "expense_vouchers",
+      "type": "DOCUMENT",
+      "label": "Expense vouchers",
+      "hint": "With receipts",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "cash_book",
+      "type": "DOCUMENT",
+      "label": "Cash book",
+      "hint": "For the month",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "reconciliation",
+      "type": "PROCESS",
+      "label": "Reconciliation",
+      "stage": "PREPARE"
+    },
+    {
+      "key": "review_books",
+      "type": "PROCESS",
+      "label": "Review books",
+      "stage": "REVIEW"
+    },
+    {
+      "key": "month_closed",
+      "type": "FINAL",
+      "label": "Month closed",
+      "stage": "FILE"
+    }
+  ],
+  "edges": [
+    ["bank_statements", "reconciliation"],
+    ["sales_bills", "reconciliation"],
+    ["purchase_bills", "reconciliation"],
+    ["expense_vouchers", "reconciliation"],
+    ["cash_book", "reconciliation"],
+    ["reconciliation", "review_books"],
+    ["review_books", "month_closed"]
+  ]
+}

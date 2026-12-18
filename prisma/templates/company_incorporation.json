@@ -1,0 +1,74 @@
+{
+  "key": "company_incorporation",
+  "name": "Company incorporation",
+  "fy": "2026-27",
+  "version": 1,
+  "statutory_due": null,
+  "nodes": [
+    {
+      "key": "director_pan_and_aadhaar",
+      "type": "DOCUMENT",
+      "label": "Director PAN and Aadhaar",
+      "hint": "For every director",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "address_proof",
+      "type": "DOCUMENT",
+      "label": "Address proof",
+      "hint": "Registered office",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "photos",
+      "type": "DOCUMENT",
+      "label": "Photos",
+      "hint": "Passport size",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "dsc",
+      "type": "DOCUMENT",
+      "label": "DSC",
+      "hint": "Digital signature of directors",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "name_approval",
+      "type": "PROCESS",
+      "label": "Name approval",
+      "stage": "PREPARE"
+    },
+    {
+      "key": "moa_and_aoa_signed",
+      "type": "PROCESS",
+      "label": "MOA and AOA signed",
+      "stage": "REVIEW"
+    },
+    {
+      "key": "spice_filed",
+      "type": "PROCESS",
+      "label": "SPICe+ filed",
+      "stage": "FILE"
+    },
+    {
+      "key": "certificate_received",
+      "type": "FINAL",
+      "label": "Certificate received",
+      "stage": "FILE"
+    }
+  ],
+  "edges": [
+    ["director_pan_and_aadhaar", "name_approval"],
+    ["address_proof", "name_approval"],
+    ["photos", "name_approval"],
+    ["dsc", "name_approval"],
+    ["name_approval", "moa_and_aoa_signed"],
+    ["moa_and_aoa_signed", "spice_filed"],
+    ["spice_filed", "certificate_received"]
+  ]
+}

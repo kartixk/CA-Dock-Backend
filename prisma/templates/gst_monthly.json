@@ -1,0 +1,67 @@
+{
+  "key": "gst_monthly",
+  "name": "GST monthly",
+  "fy": "2026-27",
+  "version": 1,
+  "statutory_due": null,
+  "nodes": [
+    {
+      "key": "sales_register",
+      "type": "DOCUMENT",
+      "label": "Sales register",
+      "hint": "All sales invoices for the month",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "purchase_register",
+      "type": "DOCUMENT",
+      "label": "Purchase register",
+      "hint": "All purchase bills for the month",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "gstr_2b",
+      "type": "DOCUMENT",
+      "label": "GSTR-2B",
+      "hint": "Download from the GST portal",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "bank_statement",
+      "type": "DOCUMENT",
+      "label": "Bank statement",
+      "hint": "All accounts, full month",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "itc_reconciliation",
+      "type": "PROCESS",
+      "label": "ITC reconciliation",
+      "stage": "PREPARE"
+    },
+    {
+      "key": "client_approval",
+      "type": "PROCESS",
+      "label": "Client approval",
+      "stage": "REVIEW"
+    },
+    {
+      "key": "gstr_3b_filed",
+      "type": "FINAL",
+      "label": "GSTR-3B filed",
+      "stage": "FILE"
+    }
+  ],
+  "edges": [
+    ["sales_register", "itc_reconciliation"],
+    ["purchase_register", "itc_reconciliation"],
+    ["gstr_2b", "itc_reconciliation"],
+    ["bank_statement", "itc_reconciliation"],
+    ["itc_reconciliation", "client_approval"],
+    ["client_approval", "gstr_3b_filed"]
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "key": "itr_individual_no_audit",
+  "name": "ITR filing (no audit)",
+  "fy": "2026-27",
+  "version": 1,
+  "statutory_due": "2027-07-31",
+  "nodes": [
+    {
+      "key": "form_16",
+      "type": "DOCUMENT",
+      "label": "Form 16",
+      "hint": "From employer, Part A and B",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "ais_and_tis",
+      "type": "DOCUMENT",
+      "label": "AIS and TIS",
+      "hint": "Download from the income tax portal",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "bank_statements_and_interest_certificates",
+      "type": "DOCUMENT",
+      "label": "Bank statements and interest certificates",
+      "hint": "All accounts",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "capital_gains_statements",
+      "type": "DOCUMENT",
+      "label": "Capital gains statements",
+      "hint": "From broker or mutual fund",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "rent_and_home_loan_proofs",
+      "type": "DOCUMENT",
+      "label": "Rent and home loan proofs",
+      "hint": "Receipts and lender certificate",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "80c_and_80d_proofs",
+      "type": "DOCUMENT",
+      "label": "80C and 80D proofs",
+      "hint": "Investments and insurance",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "prepare_computation",
+      "type": "PROCESS",
+      "label": "Prepare computation",
+      "stage": "PREPARE"
+    },
+    {
+      "key": "client_approval",
+      "type": "PROCESS",
+      "label": "Client approval",
+      "stage": "REVIEW"
+    },
+    {
+      "key": "itr_filed",
+      "type": "FINAL",
+      "label": "ITR filed",
+      "stage": "FILE"
+    }
+  ],
+  "edges": [
+    ["form_16", "prepare_computation"],
+    ["ais_and_tis", "prepare_computation"],
+    ["bank_statements_and_interest_certificates", "prepare_computation"],
+    ["capital_gains_statements", "prepare_computation"],
+    ["rent_and_home_loan_proofs", "prepare_computation"],
+    ["80c_and_80d_proofs", "prepare_computation"],
+    ["prepare_computation", "client_approval"],
+    ["client_approval", "itr_filed"]
+  ]
+}

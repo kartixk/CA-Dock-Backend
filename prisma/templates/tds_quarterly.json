@@ -1,0 +1,49 @@
+{
+  "key": "tds_quarterly",
+  "name": "TDS quarterly",
+  "fy": "2026-27",
+  "version": 1,
+  "statutory_due": null,
+  "nodes": [
+    {
+      "key": "deductee_list",
+      "type": "DOCUMENT",
+      "label": "Deductee list",
+      "hint": "Names, PAN and amounts",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "tds_challans",
+      "type": "DOCUMENT",
+      "label": "TDS challans",
+      "hint": "Challans paid in the quarter",
+      "stage": "COLLECT",
+      "required": true
+    },
+    {
+      "key": "form_26as_check",
+      "type": "PROCESS",
+      "label": "Form 26AS check",
+      "stage": "PREPARE"
+    },
+    {
+      "key": "form_16a_issued",
+      "type": "PROCESS",
+      "label": "Form 16A issued",
+      "stage": "REVIEW"
+    },
+    {
+      "key": "tds_return_filed",
+      "type": "FINAL",
+      "label": "TDS return filed",
+      "stage": "FILE"
+    }
+  ],
+  "edges": [
+    ["deductee_list", "form_26as_check"],
+    ["tds_challans", "form_26as_check"],
+    ["form_26as_check", "form_16a_issued"],
+    ["form_16a_issued", "tds_return_filed"]
+  ]
+}

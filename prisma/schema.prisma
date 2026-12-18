@@ -1,0 +1,1043 @@
+// Every tenant table has firm_id, and relations between tenant tables are composite
+// (firm_id, parent_id) so the database itself refuses to link rows across firms.
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum FirmStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum EmailDomainStatus {
+  NOT_VERIFIED
+  VERIFIED
+}
+
+enum LoginEventType {
+  LOGIN
+  LOGOUT
+  IDLE_TIMEOUT
+}
+
+enum ClientType {
+  INDIVIDUAL
+  PROPRIETOR
+  FIRM
+  COMPANY
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProjectStatus {
+  NOT_STARTED
+  COLLECTING_DOCS
+  IN_PROGRESS
+  READY_TO_FILE
+  FILED
+  CLOSED
+}
+
+enum NodeStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  NOT_APPLICABLE
+}
+
+enum LinkEventType {
+  OPENED
+  FILE_RECEIVED
+  PIN_FAILED
+  NOTE
+}
+
+enum UploaderType {
+  CLIENT
+  STAFF
+}
+
+enum DocumentStatus {
+  RECEIVED
+  ACCEPTED
+  REJECTED
+}
+
+enum ScanStatus {
+  NOT_SCANNED
+  CLEAN
+  INFECTED
+}
+
+enum TaskPriority {
+  NORMAL
+  URGENT
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+}
+
+enum ChannelType {
+  FIRM
+  PROJECT
+  DIRECT
+  GROUP
+}
+
+enum AttendanceStatus {
+  PRESENT
+  HALF
+  ABSENT
+  LEAVE
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PayrollStatus {
+  DRAFT
+  FINALISED
+}
+
+enum FinanceType {
+  INCOME
+  EXPENSE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+}
+
+enum DemoStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+enum ReferralStatus {
+  INVITED
+  SIGNED_UP
+  PAID
+  REWARDED
+  REJECTED
+}
+
+model Firm {
+  id                    String              @id @default(uuid()) @db.Uuid
+  name                  String
+  slug                  String              @unique
+  emailDomain           String?             @map("email_domain")
+  emailDomainStatus     EmailDomainStatus   @default(NOT_VERIFIED) @map("email_domain_status")
+  gstinEnc              String?             @map("gstin_enc")
+  registrationNumber    String?             @map("registration_number")
+  address               String?
+  city                  String?
+  state                 String?
+  phone                 String?
+  logoKey               String?             @map("logo_key")
+  plan                  String              @default("STARTER")
+  status                FirmStatus          @default(ACTIVE)
+  currency              String              @default("INR")
+  locale                String              @default("en-IN")
+  onboardingStep        Int                 @default(1) @map("onboarding_step")
+  workingHours          Json?               @map("working_hours")
+  enabledServices       Json?               @map("enabled_services")
+  settings              Json?
+  dataKey               String              @map("data_key")
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @default(now()) @updatedAt @map("updated_at")
+  userRows              User[]
+  inviteRows            Invite[]
+  sessionRows           Session[]
+  loginEventRows        LoginEvent[]
+  presenceIntervalRows  PresenceInterval[]
+  clientRows            Client[]
+  clientNoteRows        ClientNote[]
+  projectRows           Project[]
+  projectAssigneeRows   ProjectAssignee[]
+  projectNodeRows       ProjectNode[]
+  uploadLinkRows        UploadLink[]
+  uploadLinkEventRows   UploadLinkEvent[]
+  uploadLinkProjectRows UploadLinkProject[]
+  documentRows          Document[]
+  taskRows              Task[]
+  taskCommentRows       TaskComment[]
+  chatChannelRows       ChatChannel[]
+  chatChannelMemberRows ChatChannelMember[]
+  chatMessageRows       ChatMessage[]
+  activityLogRows       ActivityLog[]
+  attendanceDayRows     AttendanceDay[]
+  leaveRequestRows      LeaveRequest[]
+  salaryStructureRows   SalaryStructure[]
+  payrollRunRows        PayrollRun[]
+  payrollLineRows       PayrollLine[]
+  payslipRows           Payslip[]
+  financeEntryRows      FinanceEntry[]
+  invoiceRows           Invoice[]
+  auditLogRows          AuditLog[]
+  notificationRows      Notification[]
+  referralCodeRows      ReferralCode[]
+  referralRows          Referral[]
+  creditRows            Credit[]
+
+  @@map("firms")
+}
+
+model PlatformUser {
+  id            String     @id @default(uuid()) @db.Uuid
+  email         String     @unique
+  name          String
+  totpSecretEnc String?    @map("totp_secret_enc")
+  status        UserStatus @default(ACTIVE)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@map("platform_users")
+}
+
+model PlatformSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  platformUserId String    @map("platform_user_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash")
+  csrfTokenHash  String    @map("csrf_token_hash")
+  ip             String?
+  userAgent      String?   @map("user_agent")
+  expiresAt      DateTime  @map("expires_at")
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at")
+  revokedAt      DateTime? @map("revoked_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([platformUserId])
+  @@map("platform_sessions")
+}
+
+model OtpCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  email     String
+  userId    String?   @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  expiresAt DateTime  @map("expires_at")
+  attempts  Int       @default(0)
+  usedAt    DateTime? @map("used_at")
+  ip        String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([email, createdAt])
+  @@map("otp_codes")
+}
+
+model RateLimit {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  count     Int      @default(0)
+  resetAt   DateTime @map("reset_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}
+
+model WorkflowTemplate {
+  id           String    @id @default(uuid()) @db.Uuid
+  key          String
+  name         String
+  version      Int
+  fy           String
+  statutoryDue DateTime? @map("statutory_due") @db.Date
+  nodes        Json
+  edges        Json
+  verifiedBy   String?   @map("verified_by")
+  verifiedAt   DateTime? @map("verified_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
+  projects     Project[]
+
+  @@unique([key, fy, version])
+  @@map("workflow_templates")
+}
+
+model StatutoryRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  key           String
+  rules         Json
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  verifiedBy    String?  @map("verified_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([key, effectiveFrom])
+  @@map("statutory_rates")
+}
+
+model DemoRequest {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String
+  firmName  String     @map("firm_name")
+  email     String
+  phone     String
+  city      String
+  staffBand String     @map("staff_band")
+  message   String?
+  status    DemoStatus @default(NEW)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@map("demo_requests")
+}
+
+model User {
+  id                      String              @id @default(uuid()) @db.Uuid
+  firmId                  String              @map("firm_id") @db.Uuid
+  firm                    Firm                @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  name                    String
+  email                   String              @unique
+  passwordHash            String?             @map("password_hash")
+  phone                   String?
+  role                    Role
+  status                  UserStatus          @default(INVITED)
+  lastLoginAt             DateTime?           @map("last_login_at")
+  employeeCode            String?             @map("employee_code")
+  bankAccountEnc          String?             @map("bank_account_enc")
+  bankIfscEnc             String?             @map("bank_ifsc_enc")
+  createdAt               DateTime            @default(now()) @map("created_at")
+  updatedAt               DateTime            @default(now()) @updatedAt @map("updated_at")
+  invite_invitedBy        Invite[]            @relation("Invite_invitedBy")
+  session_user            Session[]           @relation("Session_user")
+  loginEvent_user         LoginEvent[]        @relation("LoginEvent_user")
+  presenceInterval_user   PresenceInterval[]  @relation("PresenceInterval_user")
+  client_assignedManager  Client[]            @relation("Client_assignedManager")
+  clientNote_author       ClientNote[]        @relation("ClientNote_author")
+  project_assignedManager Project[]           @relation("Project_assignedManager")
+  projectAssignee_user    ProjectAssignee[]   @relation("ProjectAssignee_user")
+  projectNode_doneBy      ProjectNode[]       @relation("ProjectNode_doneBy")
+  task_assignee           Task[]              @relation("Task_assignee")
+  task_assignedBy         Task[]              @relation("Task_assignedBy")
+  taskComment_author      TaskComment[]       @relation("TaskComment_author")
+  chatChannelMember_user  ChatChannelMember[] @relation("ChatChannelMember_user")
+  chatMessage_sender      ChatMessage[]       @relation("ChatMessage_sender")
+  activityLog_user        ActivityLog[]       @relation("ActivityLog_user")
+  attendanceDay_user      AttendanceDay[]     @relation("AttendanceDay_user")
+  leaveRequest_user       LeaveRequest[]      @relation("LeaveRequest_user")
+  salaryStructure_user    SalaryStructure[]   @relation("SalaryStructure_user")
+  payrollLine_user        PayrollLine[]       @relation("PayrollLine_user")
+  payslip_user            Payslip[]           @relation("Payslip_user")
+  notification_user       Notification[]      @relation("Notification_user")
+
+  @@unique([firmId, id])
+  @@index([firmId, status])
+  @@map("users")
+}
+
+model Invite {
+  id          String    @id @default(uuid()) @db.Uuid
+  firmId      String    @map("firm_id") @db.Uuid
+  firm        Firm      @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  email       String
+  role        Role
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at")
+  acceptedAt  DateTime? @map("accepted_at")
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  invitedBy   User?     @relation("Invite_invitedBy", fields: [firmId, invitedById], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId, email])
+  @@map("invites")
+}
+
+model Session {
+  id            String    @id @default(uuid()) @db.Uuid
+  firmId        String    @map("firm_id") @db.Uuid
+  firm          Firm      @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique @map("token_hash")
+  csrfTokenHash String    @map("csrf_token_hash")
+  ip            String?
+  userAgent     String?   @map("user_agent")
+  expiresAt     DateTime  @map("expires_at")
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at")
+  revokedAt     DateTime? @map("revoked_at")
+  userId        String    @map("user_id") @db.Uuid
+  user          User      @relation("Session_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId, userId])
+  @@map("sessions")
+}
+
+model LoginEvent {
+  id        String         @id @default(uuid()) @db.Uuid
+  firmId    String         @map("firm_id") @db.Uuid
+  firm      Firm           @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  type      LoginEventType
+  at        DateTime       @default(now())
+  ip        String?
+  userAgent String?        @map("user_agent")
+  userId    String         @map("user_id") @db.Uuid
+  user      User           @relation("LoginEvent_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at")
+
+  @@index([userId, at])
+  @@index([firmId])
+  @@map("login_events")
+}
+
+model PresenceInterval {
+  id        String   @id @default(uuid()) @db.Uuid
+  firmId    String   @map("firm_id") @db.Uuid
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  startedAt DateTime @map("started_at")
+  endedAt   DateTime @map("ended_at")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation("PresenceInterval_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([userId, startedAt])
+  @@index([firmId])
+  @@map("presence_intervals")
+}
+
+model Client {
+  id                  String         @id @default(uuid()) @db.Uuid
+  firmId              String         @map("firm_id") @db.Uuid
+  firm                Firm           @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  name                String
+  type                ClientType
+  panEnc              String?        @map("pan_enc")
+  panHash             String?        @map("pan_hash")
+  panLast             String?        @map("pan_last")
+  contactPerson       String?        @map("contact_person")
+  altPhone            String?        @map("alt_phone")
+  city                String?
+  pincode             String?
+  dateOfBirth         DateTime?      @map("date_of_birth") @db.Date
+  tan                 String?
+  cin                 String?
+  aadhaarEnc          String?        @map("aadhaar_enc")
+  aadhaarHash         String?        @map("aadhaar_hash")
+  aadhaarLast         String?        @map("aadhaar_last")
+  gstinEnc            String?        @map("gstin_enc")
+  email               String?
+  phone               String?
+  address             String?
+  state               String?
+  notes               String?
+  status              ClientStatus   @default(ACTIVE)
+  lastActivityAt      DateTime?      @map("last_activity_at")
+  deletedAt           DateTime?      @map("deleted_at")
+  assignedManagerId   String?        @map("assigned_manager_id") @db.Uuid
+  assignedManager     User?          @relation("Client_assignedManager", fields: [firmId, assignedManagerId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @default(now()) @updatedAt @map("updated_at")
+  clientNote_client   ClientNote[]   @relation("ClientNote_client")
+  project_client      Project[]      @relation("Project_client")
+  financeEntry_client FinanceEntry[] @relation("FinanceEntry_client")
+  invoice_client      Invoice[]      @relation("Invoice_client")
+
+  @@unique([firmId, panHash])
+  @@unique([firmId, id])
+  @@index([firmId, aadhaarHash])
+  @@index([firmId, status, name])
+  @@index([assignedManagerId])
+  @@map("clients")
+}
+
+model ClientNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  firmId    String   @map("firm_id") @db.Uuid
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  body      String
+  clientId  String   @map("client_id") @db.Uuid
+  client    Client   @relation("ClientNote_client", fields: [firmId, clientId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  authorId  String   @map("author_id") @db.Uuid
+  author    User     @relation("ClientNote_author", fields: [firmId, authorId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([clientId, createdAt])
+  @@index([firmId])
+  @@map("client_notes")
+}
+
+model Project {
+  id                        String              @id @default(uuid()) @db.Uuid
+  firmId                    String              @map("firm_id") @db.Uuid
+  firm                      Firm                @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  serviceKey                String              @map("service_key")
+  fy                        String
+  title                     String
+  status                    ProjectStatus       @default(NOT_STARTED)
+  dueDate                   DateTime?           @map("due_date") @db.Date
+  feeEnc                    String?             @map("fee_enc")
+  templateId                String?             @map("template_id") @db.Uuid
+  template                  WorkflowTemplate?   @relation(fields: [templateId], references: [id])
+  deletedAt                 DateTime?           @map("deleted_at")
+  clientId                  String              @map("client_id") @db.Uuid
+  client                    Client              @relation("Project_client", fields: [firmId, clientId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  assignedManagerId         String?             @map("assigned_manager_id") @db.Uuid
+  assignedManager           User?               @relation("Project_assignedManager", fields: [firmId, assignedManagerId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt                 DateTime            @default(now()) @map("created_at")
+  updatedAt                 DateTime            @default(now()) @updatedAt @map("updated_at")
+  projectAssignee_project   ProjectAssignee[]   @relation("ProjectAssignee_project")
+  projectNode_project       ProjectNode[]       @relation("ProjectNode_project")
+  uploadLink_project        UploadLink[]        @relation("UploadLink_project")
+  uploadLinkProject_project UploadLinkProject[] @relation("UploadLinkProject_project")
+  document_project          Document[]          @relation("Document_project")
+  task_project              Task[]              @relation("Task_project")
+  chatChannel_project       ChatChannel[]       @relation("ChatChannel_project")
+
+  @@unique([firmId, id])
+  @@index([firmId, status])
+  @@index([firmId, dueDate])
+  @@index([clientId])
+  @@index([assignedManagerId])
+  @@index([templateId])
+  @@map("projects")
+}
+
+model ProjectAssignee {
+  id        String   @id @default(uuid()) @db.Uuid
+  firmId    String   @map("firm_id") @db.Uuid
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  projectId String   @map("project_id") @db.Uuid
+  project   Project  @relation("ProjectAssignee_project", fields: [firmId, projectId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation("ProjectAssignee_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@index([firmId])
+  @@map("project_assignees")
+}
+
+model ProjectNode {
+  id              String     @id @default(uuid()) @db.Uuid
+  firmId          String     @map("firm_id") @db.Uuid
+  firm            Firm       @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  templateNodeKey String     @map("template_node_key")
+  status          NodeStatus @default(PENDING)
+  doneAt          DateTime?  @map("done_at")
+  note            String?
+  overrideReason  String?    @map("override_reason")
+  projectId       String     @map("project_id") @db.Uuid
+  project         Project    @relation("ProjectNode_project", fields: [firmId, projectId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  doneById        String?    @map("done_by_id") @db.Uuid
+  doneBy          User?      @relation("ProjectNode_doneBy", fields: [firmId, doneById], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([projectId, templateNodeKey])
+  @@index([firmId])
+  @@map("project_nodes")
+}
+
+model UploadLink {
+  id                     String              @id @default(uuid()) @db.Uuid
+  firmId                 String              @map("firm_id") @db.Uuid
+  firm                   Firm                @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  tokenHash              String              @unique @map("token_hash")
+  tokenEnc               String              @map("token_enc")
+  expiresAt              DateTime            @map("expires_at")
+  revokedAt              DateTime?           @map("revoked_at")
+  pinHash                String?             @map("pin_hash")
+  maxFiles               Int                 @default(100) @map("max_files")
+  forClient              Boolean             @default(false) @map("for_client")
+  failedPinAttempts      Int                 @default(0) @map("failed_pin_attempts")
+  lockedUntil            DateTime?           @map("locked_until")
+  projectId              String              @map("project_id") @db.Uuid
+  project                Project             @relation("UploadLink_project", fields: [firmId, projectId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt              DateTime            @default(now()) @map("created_at")
+  updatedAt              DateTime            @default(now()) @updatedAt @map("updated_at")
+  uploadLinkEvent_link   UploadLinkEvent[]   @relation("UploadLinkEvent_link")
+  uploadLinkProject_link UploadLinkProject[] @relation("UploadLinkProject_link")
+
+  @@unique([firmId, id])
+  @@index([projectId])
+  @@map("upload_links")
+}
+
+/// Which projects a client-wide link opens. A link with for_client = false opens only its own project.
+model UploadLinkProject {
+  id        String     @id @default(uuid()) @db.Uuid
+  firmId    String     @map("firm_id") @db.Uuid
+  firm      Firm       @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  linkId    String     @map("link_id") @db.Uuid
+  link      UploadLink @relation("UploadLinkProject_link", fields: [firmId, linkId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  projectId String     @map("project_id") @db.Uuid
+  project   Project    @relation("UploadLinkProject_project", fields: [firmId, projectId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([linkId, projectId])
+  @@index([projectId])
+  @@index([firmId])
+  @@map("upload_link_projects")
+}
+
+model UploadLinkEvent {
+  id        String        @id @default(uuid()) @db.Uuid
+  firmId    String        @map("firm_id") @db.Uuid
+  firm      Firm          @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  type      LinkEventType
+  at        DateTime      @default(now())
+  ip        String?
+  note      String?
+  linkId    String        @map("link_id") @db.Uuid
+  link      UploadLink    @relation("UploadLinkEvent_link", fields: [firmId, linkId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at")
+
+  @@index([linkId, at])
+  @@index([firmId])
+  @@map("upload_link_events")
+}
+
+model Document {
+  id             String         @id @default(uuid()) @db.Uuid
+  firmId         String         @map("firm_id") @db.Uuid
+  firm           Firm           @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  nodeKey        String?        @map("node_key")
+  fileKey        String         @unique @map("file_key")
+  originalName   String         @map("original_name")
+  size           Int
+  mime           String
+  uploadedByType UploaderType   @map("uploaded_by_type")
+  uploadedById   String?        @map("uploaded_by_id") @db.Uuid
+  status         DocumentStatus @default(RECEIVED)
+  scanStatus     ScanStatus     @default(NOT_SCANNED) @map("scan_status")
+  rejectReason   String?        @map("reject_reason")
+  deletedAt      DateTime?      @map("deleted_at")
+  projectId      String         @map("project_id") @db.Uuid
+  project        Project        @relation("Document_project", fields: [firmId, projectId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([firmId, status, createdAt])
+  @@map("documents")
+}
+
+model Task {
+  id               String        @id @default(uuid()) @db.Uuid
+  firmId           String        @map("firm_id") @db.Uuid
+  firm             Firm          @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  nodeKey          String?       @map("node_key")
+  title            String
+  description      String?
+  dueDate          DateTime?     @map("due_date") @db.Date
+  priority         TaskPriority  @default(NORMAL)
+  status           TaskStatus    @default(OPEN)
+  projectId        String?       @map("project_id") @db.Uuid
+  project          Project?      @relation("Task_project", fields: [firmId, projectId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  assigneeId       String        @map("assignee_id") @db.Uuid
+  assignee         User          @relation("Task_assignee", fields: [firmId, assigneeId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  assignedById     String        @map("assigned_by_id") @db.Uuid
+  assignedBy       User          @relation("Task_assignedBy", fields: [firmId, assignedById], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at")
+  taskComment_task TaskComment[] @relation("TaskComment_task")
+
+  @@unique([firmId, id])
+  @@index([projectId])
+  @@index([assigneeId, status])
+  @@index([assignedById])
+  @@index([firmId, dueDate])
+  @@map("tasks")
+}
+
+model TaskComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  firmId    String   @map("firm_id") @db.Uuid
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  body      String
+  taskId    String   @map("task_id") @db.Uuid
+  task      Task     @relation("TaskComment_task", fields: [firmId, taskId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  authorId  String   @map("author_id") @db.Uuid
+  author    User     @relation("TaskComment_author", fields: [firmId, authorId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([taskId, createdAt])
+  @@index([firmId])
+  @@map("task_comments")
+}
+
+model ChatChannel {
+  id                        String              @id @default(uuid()) @db.Uuid
+  firmId                    String              @map("firm_id") @db.Uuid
+  firm                      Firm                @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  type                      ChannelType
+  dmKey                     String?             @map("dm_key")
+  name                      String?
+  projectId                 String?             @map("project_id") @db.Uuid
+  project                   Project?            @relation("ChatChannel_project", fields: [firmId, projectId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt                 DateTime            @default(now()) @map("created_at")
+  updatedAt                 DateTime            @default(now()) @updatedAt @map("updated_at")
+  chatChannelMember_channel ChatChannelMember[] @relation("ChatChannelMember_channel")
+  chatMessage_channel       ChatMessage[]       @relation("ChatMessage_channel")
+
+  @@unique([firmId, dmKey])
+  @@unique([firmId, id])
+  @@index([projectId])
+  @@map("chat_channels")
+}
+
+model ChatChannelMember {
+  id                String      @id @default(uuid()) @db.Uuid
+  firmId            String      @map("firm_id") @db.Uuid
+  firm              Firm        @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  lastReadMessageId String?     @map("last_read_message_id") @db.Uuid
+  channelId         String      @map("channel_id") @db.Uuid
+  channel           ChatChannel @relation("ChatChannelMember_channel", fields: [firmId, channelId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  userId            String      @map("user_id") @db.Uuid
+  user              User        @relation("ChatChannelMember_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([channelId, userId])
+  @@index([userId])
+  @@index([firmId])
+  @@map("chat_channel_members")
+}
+
+model ChatMessage {
+  id            String      @id @default(uuid()) @db.Uuid
+  firmId        String      @map("firm_id") @db.Uuid
+  firm          Firm        @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  body          String
+  attachmentKey String?     @map("attachment_key")
+  editedAt      DateTime?   @map("edited_at")
+  deletedAt     DateTime?   @map("deleted_at")
+  channelId     String      @map("channel_id") @db.Uuid
+  channel       ChatChannel @relation("ChatMessage_channel", fields: [firmId, channelId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  senderId      String      @map("sender_id") @db.Uuid
+  sender        User        @relation("ChatMessage_sender", fields: [firmId, senderId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  @@index([channelId, createdAt])
+  @@index([firmId])
+  @@map("chat_messages")
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  firmId    String   @map("firm_id") @db.Uuid
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  action    String
+  meta      Json?
+  at        DateTime @default(now())
+  clientId  String?  @map("client_id") @db.Uuid
+  projectId String?  @map("project_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation("ActivityLog_user", fields: [firmId, userId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId, at])
+  @@index([projectId, at])
+  @@index([userId, at])
+  @@map("activity_log")
+}
+
+model AttendanceDay {
+  id            String           @id @default(uuid()) @db.Uuid
+  firmId        String           @map("firm_id") @db.Uuid
+  firm          Firm             @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  date          DateTime         @db.Date
+  firstLogin    DateTime?        @map("first_login")
+  lastLogout    DateTime?        @map("last_logout")
+  workedMinutes Int              @default(0) @map("worked_minutes")
+  status        AttendanceStatus
+  userId        String           @map("user_id") @db.Uuid
+  user          User             @relation("AttendanceDay_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([userId, date])
+  @@index([firmId, date])
+  @@map("attendance_days")
+}
+
+model LeaveRequest {
+  id        String      @id @default(uuid()) @db.Uuid
+  firmId    String      @map("firm_id") @db.Uuid
+  firm      Firm        @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  fromDate  DateTime    @map("from_date") @db.Date
+  toDate    DateTime    @map("to_date") @db.Date
+  reason    String
+  status    LeaveStatus @default(PENDING)
+  decidedAt DateTime?   @map("decided_at")
+  userId    String      @map("user_id") @db.Uuid
+  user      User        @relation("LeaveRequest_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId, status])
+  @@index([userId, fromDate])
+  @@map("leave_requests")
+}
+
+model SalaryStructure {
+  id            String   @id @default(uuid()) @db.Uuid
+  firmId        String   @map("firm_id") @db.Uuid
+  firm          Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  basicEnc      String   @map("basic_enc")
+  hraEnc        String   @map("hra_enc")
+  allowancesEnc String   @map("allowances_enc")
+  pfApplicable  Boolean  @default(false) @map("pf_applicable")
+  esiApplicable Boolean  @default(false) @map("esi_applicable")
+  ptState       String?  @map("pt_state")
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  userId        String   @map("user_id") @db.Uuid
+  user          User     @relation("SalaryStructure_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([userId, effectiveFrom])
+  @@index([firmId])
+  @@map("salary_structures")
+}
+
+model PayrollRun {
+  id              String        @id @default(uuid()) @db.Uuid
+  firmId          String        @map("firm_id") @db.Uuid
+  firm            Firm          @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  month           DateTime      @db.Date
+  status          PayrollStatus @default(DRAFT)
+  finalisedAt     DateTime?     @map("finalised_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at")
+  payrollLine_run PayrollLine[] @relation("PayrollLine_run")
+  payslip_run     Payslip[]     @relation("Payslip_run")
+
+  @@unique([firmId, month])
+  @@unique([firmId, id])
+  @@map("payroll_runs")
+}
+
+model PayrollLine {
+  id                 String     @id @default(uuid()) @db.Uuid
+  firmId             String     @map("firm_id") @db.Uuid
+  firm               Firm       @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  daysPaid           Decimal    @map("days_paid") @db.Decimal(4, 1)
+  grossEnc           String     @map("gross_enc")
+  pfEnc              String     @map("pf_enc")
+  esiEnc             String     @map("esi_enc")
+  ptEnc              String     @map("pt_enc")
+  tdsEnc             String     @map("tds_enc")
+  bonusEnc           String     @map("bonus_enc")
+  advanceEnc         String     @map("advance_enc")
+  otherDeductionsEnc String     @map("other_deductions_enc")
+  netEnc             String     @map("net_enc")
+  runId              String     @map("run_id") @db.Uuid
+  run                PayrollRun @relation("PayrollLine_run", fields: [firmId, runId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  userId             String     @map("user_id") @db.Uuid
+  user               User       @relation("PayrollLine_user", fields: [firmId, userId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([runId, userId])
+  @@index([userId])
+  @@index([firmId])
+  @@map("payroll_lines")
+}
+
+model Payslip {
+  id            String     @id @default(uuid()) @db.Uuid
+  firmId        String     @map("firm_id") @db.Uuid
+  firm          Firm       @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  grossEnc      String     @map("gross_enc")
+  deductionsEnc String     @map("deductions_enc")
+  netEnc        String     @map("net_enc")
+  pdfKey        String?    @map("pdf_key")
+  runId         String     @map("run_id") @db.Uuid
+  run           PayrollRun @relation("Payslip_run", fields: [firmId, runId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  userId        String     @map("user_id") @db.Uuid
+  user          User       @relation("Payslip_user", fields: [firmId, userId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([runId, userId])
+  @@index([userId])
+  @@index([firmId])
+  @@map("payslips")
+}
+
+model FinanceEntry {
+  id        String      @id @default(uuid()) @db.Uuid
+  firmId    String      @map("firm_id") @db.Uuid
+  firm      Firm        @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  date      DateTime    @db.Date
+  type      FinanceType
+  category  String
+  amountEnc String      @map("amount_enc")
+  invoiceNo String?     @map("invoice_no")
+  note      String?
+  clientId  String?     @map("client_id") @db.Uuid
+  client    Client?     @relation("FinanceEntry_client", fields: [firmId, clientId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId, date])
+  @@index([clientId])
+  @@map("finance_entries")
+}
+
+model Invoice {
+  id        String        @id @default(uuid()) @db.Uuid
+  firmId    String        @map("firm_id") @db.Uuid
+  firm      Firm          @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  number    String
+  date      DateTime      @db.Date
+  itemsEnc  String        @map("items_enc")
+  totalEnc  String        @map("total_enc")
+  status    InvoiceStatus @default(DRAFT)
+  clientId  String        @map("client_id") @db.Uuid
+  client    Client        @relation("Invoice_client", fields: [firmId, clientId], references: [firmId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([firmId, number])
+  @@index([clientId])
+  @@map("invoices")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  firmId    String   @map("firm_id") @db.Uuid
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  target    String?
+  ip        String?
+  at        DateTime @default(now())
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId, at])
+  @@map("audit_log")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  firmId    String    @map("firm_id") @db.Uuid
+  firm      Firm      @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime? @map("read_at")
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation("Notification_user", fields: [firmId, userId], references: [firmId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([userId, createdAt])
+  @@index([firmId])
+  @@map("notifications")
+}
+
+model ReferralCode {
+  id        String   @id @default(uuid()) @db.Uuid
+  firmId    String   @map("firm_id") @db.Uuid
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  code      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([firmId])
+  @@map("referral_codes")
+}
+
+model Referral {
+  id             String         @id @default(uuid()) @db.Uuid
+  firmId         String         @map("firm_id") @db.Uuid
+  firm           Firm           @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  referredFirmId String?        @map("referred_firm_id") @db.Uuid
+  code           String
+  email          String
+  status         ReferralStatus @default(INVITED)
+  rewardedAt     DateTime?      @map("rewarded_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId, status])
+  @@index([referredFirmId])
+  @@map("referrals")
+}
+
+model Credit {
+  id               String    @id @default(uuid()) @db.Uuid
+  firmId           String    @map("firm_id") @db.Uuid
+  firm             Firm      @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  months           Int
+  reason           String
+  sourceReferralId String?   @map("source_referral_id") @db.Uuid
+  appliedAt        DateTime? @map("applied_at")
+  expiresAt        DateTime  @map("expires_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([firmId])
+  @@map("credits")
+}
+
+enum SystemEventKind {
+  ERROR
+  EMAIL_FAILED
+}
+
+/// What went wrong on the server, for the platform console Health tab. No firm_id and no client data:
+/// only the route, the error type and the request id.
+model SystemEvent {
+  id        String          @id @default(uuid()) @db.Uuid
+  kind      SystemEventKind
+  summary   String
+  detail    String?
+  requestId String?         @map("request_id")
+  at        DateTime        @default(now())
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at")
+
+  @@index([kind, at])
+  @@map("system_events")
+}
