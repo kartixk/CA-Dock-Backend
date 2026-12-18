@@ -85,7 +85,7 @@ export function createApp({
     }),
   );
   app.use(helmet());
-  app.use(cors({ origin: [env.FRONTEND_ORIGIN], credentials: true, maxAge: 600 }));
+  app.use(cors({ origin: env.FRONTEND_ORIGINS, credentials: true, maxAge: 600 }));
   app.use(express.json({ limit: "1mb" }));
 
   const health = healthRoutes(db.ping);
@@ -105,7 +105,7 @@ export function createApp({
   const panHmacKey = keyFromBase64(env.PAN_HMAC_KEY, "PAN_HMAC_KEY");
 
   const api = express.Router();
-  api.use(sameOrigin(env.FRONTEND_ORIGIN));
+  api.use(sameOrigin(env.FRONTEND_ORIGINS));
   api.use(health);
   api.use(authRoutes(db, mailer, config));
   api.use(inviteRoutes(db, config));

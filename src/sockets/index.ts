@@ -48,7 +48,7 @@ export function attachSockets({
 }): Realtime {
   const io = new Server(server, {
     path: "/socket.io",
-    cors: { origin: [env.FRONTEND_ORIGIN], credentials: true },
+    cors: { origin: env.FRONTEND_ORIGINS, credentials: true },
     maxHttpBufferSize: 16_000,
   });
   const session = requireSession(db);

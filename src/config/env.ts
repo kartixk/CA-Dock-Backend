@@ -11,7 +11,22 @@ const schema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4000),
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgresql:// URL"),
-    FRONTEND_ORIGIN: z.url().transform((value) => new URL(value).origin),
+    /** One address, or several separated by commas. The first is used in links inside emails. */
+    FRONTEND_ORIGIN: z.string().transform((value, ctx) => {
+      const origins = value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .map((item) => URL.canParse(item) && new URL(item).origin);
+      if (!origins.length || origins.includes(false)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "must be one or more http(s) URLs, comma separated",
+        });
+        return z.NEVER;
+      }
+      return origins as string[];
+    }),
     COOKIE_DOMAIN: z.string().default("localhost"),
     SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
     MASTER_KEY: z.string().refine(is32Bytes, "must be 32 random bytes in base64"),
@@ -46,7 +61,13 @@ const schema = z
       env.NODE_ENV !== "production" ||
       (env.S3_ENDPOINT && env.S3_REGION && env.S3_BUCKET && env.S3_ACCESS_KEY && env.S3_SECRET_KEY),
     { path: ["S3_ENDPOINT"], message: "and the other S3_ settings are required in production" },
-  );
+  )
+  .transform((env) => ({
+    ...env,
+    /** Every allowed site; `FRONTEND_ORIGIN` below is the first one. */
+    FRONTEND_ORIGINS: env.FRONTEND_ORIGIN,
+    FRONTEND_ORIGIN: env.FRONTEND_ORIGIN[0]!,
+  }));
 
 export type Env = z.infer<typeof schema>;
 

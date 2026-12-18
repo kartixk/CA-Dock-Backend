@@ -20,7 +20,7 @@ npm run dev                 # http://localhost:4000
    `npm ci --include=dev && npm run build` and start command `npm run start`.
 2. Set the environment variables listed in `render.yaml`. In production the server refuses to start
    without `RESEND_API_KEY` and all five `S3_` values, and `PLATFORM_TOTP` cannot be off.
-   - `FRONTEND_ORIGIN`: the Vercel address, no trailing slash.
+   - `FRONTEND_ORIGIN`: the Vercel address, no trailing slash. Several sites can be listed with commas, e.g. `https://cadock.vercel.app,http://localhost:3000`; the first one is used in links inside emails.
    - `API_PUBLIC_URL`: this service's own address.
    - `DATABASE_URL`: Supabase pooler URL with `?pgbouncer=true&connection_limit=10`.
    - `DIRECT_URL`: Supabase direct URL (only for migrations).
